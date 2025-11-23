@@ -1,0 +1,114 @@
+# Consultas Básicas
+
+#  Inserción
+----------------------------------------------------------------
+use SaludMental
+
+db.Datos.insertOne({ "Gender": "Male", "Country": "Canada", "Occupation": "Student", "SelfEmployed": "No",
+"Treatment": "No", "MentalHealthHistory": "No", "IncreasingStress": "Yes", "MoodSwings": "Medium", 
+"MentalHealthInterview": "No" })
+
+
+db.Datos.insertMany([ 
+{ Gender: "Male", Country: "USA", Occupation: "Student" }, 
+{ Gender: "Female", Country: "UK", Occupation: "Others"}, 
+{ Gender: "Female", Country: "Canada", Occupation: "Corporate"} 
+])
+
+
+
+# Selección
+----------------------------------------------------------------
+db.Datos.find({ _id: ObjectId("691f94bbbc24d7bdd100f394") })
+
+db.Datos.find({ _id: ObjectId("691f94fdbc24d7bdd100f397") })
+
+
+
+# Actualización
+----------------------------------------------------------------
+db.Datos.find({ _id: ObjectId("691f94fdbc24d7bdd100f395") })
+
+db.Datos.update(
+   { _id: ObjectId("691f94fdbc24d7bdd100f395") },
+   { $set: { Occupation: "Business" } }
+)
+
+db.Datos.find({ _id: ObjectId("691f94fdbc24d7bdd100f395") })
+
+---------------------
+
+db.Datos.find({ _id: ObjectId("691f94fdbc24d7bdd100f397") })
+
+db.Datos.updateOne(
+   { _id: ObjectId("691f94fdbc24d7bdd100f397") },
+   { $set: { Country: "USA", Occupation: "Others" } }
+)
+
+db.Datos.find({ _id: ObjectId("691f94fdbc24d7bdd100f397") })
+
+
+# Eliminación
+----------------------------------------------------------------
+db.Datos.deleteOne({ _id: ObjectId("691f94fdbc24d7bdd100f396")})
+
+db.Datos.deleteOne({ _id: ObjectId("691f94fdbc24d7bdd100f397")})
+
+
+
+# Consultas con filtros y operadores
+
+# Filtro 1
+----------------------------------------------------------------
+{
+  Country: {
+    $in: ["USA", "UK", "Ireland", "South Africa"]
+  },
+  Occupation: "Student",
+  Treatment: "Yes"
+}
+
+
+# Filtro 2
+----------------------------------------------------------------
+
+{
+  _id: {
+    $gte: ObjectId("6919f4345dcdc95e3012133a"),
+    $lte: ObjectId("6919f4355dcdc95e30123551")
+  },
+  Country: { $in: ["USA", "Canada", "UK"] },
+  Occupation: "Student",
+  SelfEmployed: { $in: ["Yes", "No"] }
+}
+
+
+# Consultas de Agregación
+
+# Conteo
+----------------------------------------------------------------
+db.Datos.aggregate([
+  { $match: { Gender: "Male", Country: "USA", Occupation: "Student" } },
+  { $count: "Total Etudiantes M" } ])
+
+---------------------
+db.Datos.aggregate([
+  { $match: { Gender: "Female", Country: "USA", Occupation: "Student" } },
+  { $count: "Total Etudiantes M" } ])
+
+# Suma
+----------------------------------------------------------------
+db.Datos.aggregate([
+  { $match: { IncreasingStress: "Yes" } },
+  { $group: { _id: "$Occupation", Incremento_de_Estres: { $sum: 1 } } } ])
+
+
+# Promedio
+----------------------------------------------------------------
+
+db.Datos.aggregate([
+  { $match: { Occupation: "Student" } },
+  { $group: { _id: "$Gender", total: { $sum: 1 } } },
+  { $group: { _id: null, totalGlobal: { $sum: "$total" }, datos: { $push: { genero: "$_id", total: "$total" } } } },
+  { $unwind: "$datos" },
+  { $project: {genero: "$datos.genero", porcentaje: { $multiply: [ { $divide: [ "$datos.total", "$totalGlobal" ] }, 100 ] } } } ])
